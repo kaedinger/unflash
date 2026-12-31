@@ -80,4 +80,4 @@ Then open *Settings → Utilities → Unflash*. The first full check takes the s
 
 Unflash came out of the failing stick described above: once the cause was found, it was clear that nothing on the server would have caught it early. Unflash was designed and written with Claude Code, and tested on my own server - including real damage to a test file and to `bzimage`, restored from an encrypted network backup and from the official Unraid release.
 
-<sub>Current stable version when this post was written: TBD at release</sub>
+<sub>Current stable version when this post was written: 2026.12.31.49842</sub>
