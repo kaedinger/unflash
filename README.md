@@ -15,6 +15,7 @@ USB sticks fail quietly: a file changes on the stick, its date stays the same, a
   <a href="https://github.com/kaedinger/unflash/releases"><img src="https://img.shields.io/github/release-date-pre/kaedinger/unflash?label=beta%20release%20date&style=flat-square" alt="Beta Release Date"></a>
   <br>
   <a href="https://unraid.net/"><img src="https://img.shields.io/badge/Unraid-tested%20with%207.4.1-white?logo=unraid&logoColor=white&labelColor=orange" alt="Tested with Unraid 7.4.1"></a>
+  <a href="https://forums.unraid.net/topic/201788-plugin-unflash-boot-stick-safety-for-unraid/"><img src="https://img.shields.io/badge/Support-Unraid%20Forum-F15A2C?style=flat-square&color=orange" alt="Support Thread"></a>
   <a href="https://github.com/kaedinger/unflash/issues"><img src="https://img.shields.io/github/issues/kaedinger/unflash?style=flat-square" alt="Open Issues"></a>
 </p>
 
@@ -202,7 +203,7 @@ The commit it names is the source to read. Stable releases ship `unflash` stripp
 
 ## License
 
-GPLv2. Contributions welcome - open an issue or PR on GitHub.
+GPLv2. Contributions welcome - open an issue or PR on GitHub. Questions and help: the [support thread](https://forums.unraid.net/topic/201788-plugin-unflash-boot-stick-safety-for-unraid/) in the Unraid forum.
 
 ## History
 

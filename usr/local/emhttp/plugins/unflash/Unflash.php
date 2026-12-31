@@ -214,9 +214,11 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   <span class="uf-footer-sep">·</span>
   <a href="<?= UNFLASH_REPO ?>" target="_blank" rel="noopener">GitHub / Issues</a>
   <span class="uf-footer-sep">·</span>
+  <a href="https://forums.unraid.net/topic/201788-plugin-unflash-boot-stick-safety-for-unraid/" target="_blank" rel="noopener">Support forum</a>
+  <span class="uf-footer-sep">·</span>
   <a href="https://github.com/sponsors/kaedinger" target="_blank" rel="noopener">Sponsor ♥ - THANK YOU</a>
   <span class="uf-footer-sep">·</span>
-  <a href="https://www.paypal.com/donate/?hosted_button_id=ZAR7SALQJDUNW" target="_blank" rel="noopener">Donate ♥ - THANK YOU</a>
+  <a href="https://www.paypal.com/donate/?hosted_button_id=RXSB6F6YAR9T6" target="_blank" rel="noopener">Donate ♥ - THANK YOU</a>
   <div id="uf-channel" title="Installed: Unflash v<?= htmlspecialchars($version) ?>">
     <input type="checkbox" id="uf-ch-switch">
     <button type="button" id="uf-ch-go" disabled>Switch</button>

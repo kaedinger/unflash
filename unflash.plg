@@ -22,6 +22,9 @@
 >
 
 <CHANGES>
+### next
+- ui: support forum link at the bottom of the settings page; Donate link fixed (it led to Unwake's)
+
 ### 2026.12.31.49842
 - Initial version: quick and full checks of the boot stick (snapshot, bz* against their .sha256, plugin packages against their .plg, kernel log, read speed), alarms as Unraid notifications, backups to local targets with versions, read back after writing and verified again on a schedule, backups to other computers over SMB, WebDAV or SFTP, or to a pasted rclone remote, encrypted by default (rclone, kept on the stick); restoring single files from a backup or the official Unraid release; a Custom Tabs tab showing Unflash's page gets Unflash's icon in the azure and gray themes, if its icon field is empty
 </CHANGES>
