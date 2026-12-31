@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name       "unflash">
   <!ENTITY author     "kaedinger">
-  <!ENTITY version   "2026.12.31.49842">
+  <!ENTITY version   "2026.12.31.65359">
   <!ENTITY launch     "Utilities/Unflash">
   <!ENTITY releaseURL "https://github.com/kaedinger/unflash/releases/latest/download">
   <!ENTITY pluginURL  "&releaseURL;/unflash.plg">
@@ -22,7 +22,7 @@
 >
 
 <CHANGES>
-### next
+### 2026.12.31.65359
 - ui: support forum link at the bottom of the settings page; Donate link fixed (it led to Unwake's)
 
 ### 2026.12.31.49842
