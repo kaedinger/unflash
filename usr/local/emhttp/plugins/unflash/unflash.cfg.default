@@ -1,0 +1,14 @@
+# Unflash defaults. The settings page saves changes to /boot/config/plugins/unflash/unflash.cfg.
+# Schedules: off | hourly | every 2h..12h | daily HH:MM | weekly DAY HH:MM | monthly D HH:MM
+QUICK_CHECK="hourly"
+FULL_CHECK="daily 04:30"
+NOTIFY_WARNINGS="yes"
+NOTIFY_BACKUPS="no"
+LOG_LEVEL="info"
+# for new targets
+TARGET_BACKUP="daily 05:00"
+TARGET_VERIFY="monthly 1 05:30"
+TARGET_KEEP="7"
+TARGET_MONTHLY="6"
+# Backups after changes: changes to these files make no backup due (they change on their own)
+CHANGE_IGNORE="config/random-seed config/drift config/forcesync logs/*"

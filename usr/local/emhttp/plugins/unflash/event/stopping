@@ -1,0 +1,3 @@
+#!/bin/bash
+# Array stopping (also before a shutdown): the log's tail onto the stick
+/usr/local/sbin/unflash persist-log >/dev/null 2>&1

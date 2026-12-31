@@ -1,0 +1,65 @@
+name: Dev build
+
+# A test build for the box, without a release: built like a beta (same runner, test
+# hooks on), kept as an artifact for a few days. Version: <date>.<HHMM>-dev-<commit>, so the
+# diag shows which build runs.
+#   unflash-bin-dev:  unflash alone, to replace the binary of an installed Unflash
+#   unflash-dev:   the package and a .plg with its SHA256, for a first install without a
+#                release: copy unflash.txz to /boot/config/plugins/unflash/ and run
+#                `plugin install` on the .plg (it finds the file and skips the download)
+# This file must also be on the default branch (main), or it can't be started.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to build
+        default: beta
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Compile unflash
+        run: |
+          VER="$(date -u +%Y.%m.%d.%H%M)-dev-$(git rev-parse --short=7 HEAD)"   # the time first: each build newer than the last, for plugin install
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          make build-bin VERSION=$VER TEST_HOOKS=1
+          ./usr/local/sbin/unflash --version
+          echo "$VER" > usr/local/sbin/unflash.version
+
+      - name: Test
+        run: make test VERSION=$VER
+
+      - name: Package and .plg
+        run: |
+          rm -f usr/local/sbin/unflash.version
+          make package VERSION=$VER
+          make update-plg VERSION=$VER
+          mkdir dev
+          cp pkg/unflash-$VER-x86_64-1.txz dev/unflash.txz
+          cp unflash.plg dev/unflash.plg
+          echo "$VER" > dev/version
+          xmllint --noout dev/unflash.plg 2>/dev/null || python3 -c "import xml.dom.minidom,sys; xml.dom.minidom.parse('dev/unflash.plg')"
+          grep -E 'ENTITY version|SHA256' dev/unflash.plg
+          echo "$VER" > usr/local/sbin/unflash.version
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unflash-bin-dev
+          path: |
+            usr/local/sbin/unflash
+            usr/local/sbin/unflash.version
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unflash-dev
+          path: dev/
+          retention-days: 7

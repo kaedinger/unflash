@@ -1,0 +1,6 @@
+#!/bin/bash
+# Array started: once per boot, a full check a few minutes later (not to slow the start)
+M=/var/run/unflash/boot-check
+[ -e "$M" ] && exit 0
+mkdir -p /var/run/unflash && touch "$M"
+setsid bash -c 'sleep 300; /usr/local/sbin/unflash check --full --boot --cron' >/dev/null 2>&1 < /dev/null &

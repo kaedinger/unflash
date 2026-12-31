@@ -1,0 +1,59 @@
+name: Test
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: unflash.plg is well-formed XML (a bare & in a script breaks the install)
+        run: python3 -c "import xml.dom.minidom; xml.dom.minidom.parse('unflash.plg')"
+
+      - name: PHP syntax
+        run: for f in $(find usr -name '*.php'); do php -l "$f" >/dev/null || exit 1; done
+
+      - name: event scripts syntax
+        run: for f in usr/local/emhttp/plugins/unflash/event/*; do bash -n "$f" || exit 1; done
+
+      - name: Compile unflash
+        run: make build-bin
+
+      - name: Tools for the vfat test
+        run: sudo apt-get install -y -qq dosfstools unzip >/dev/null
+
+      - name: rclone as the plg installs it (version and checksum from unflash.plg; the binary's from place.cpp)
+        run: |
+          V=$(sed -n 's/.*ENTITY rclone *"\(.*\)".*/\1/p' unflash.plg)
+          S=$(sed -n 's/.*ENTITY rcloneSHA *"\(.*\)".*/\1/p' unflash.plg)
+          grep -q "define RCLONE_VERSION \"$V\"" src/place.cpp || { echo "place.cpp's RCLONE_VERSION isn't the plg's $V"; exit 1; }
+          mkdir -p /tmp/fakepkg; echo x > /tmp/fakepkg/unflash-x-x86_64-1.txz; make -s update-plg-hash VERSION=x PKG_DIR=/tmp/fakepkg
+          grep -A2 'rclone-v&rclone;-linux-amd64.zip">' unflash.plg | grep -q '<SHA256>&rcloneSHA;</SHA256>' || { echo "the package hash went over rclone's"; exit 1; }
+          git checkout unflash.plg
+          curl -fsSL -o rclone.zip https://downloads.rclone.org/v$V/rclone-v$V-linux-amd64.zip
+          echo "$S  rclone.zip" | sha256sum -c --quiet
+          unzip -q rclone.zip
+          echo "UNFLASH_TEST_RCLONE=$PWD/rclone-v$V-linux-amd64/rclone" >> "$GITHUB_ENV"
+          echo "UNFLASH_TEST_RCLONE_ZIP=$PWD/rclone.zip" >> "$GITHUB_ENV"
+
+      - name: An SMB server (Samba, share "bk", user "uf") for the SMB target tests
+        run: |
+          sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq samba >/dev/null
+          sudo mkdir -p /srv/bk && sudo chmod 777 /srv/bk
+          printf '[global]\n  server min protocol = SMB2\n  map to guest = never\n[bk]\n  path = /srv/bk\n  read only = no\n  valid users = uf\n' | sudo tee /etc/samba/smb.conf >/dev/null
+          sudo useradd -M -s /usr/sbin/nologin uf
+          printf 'sm"b\\pw\nsm"b\\pw\n' | sudo smbpasswd -s -a uf
+          sudo systemctl restart smbd
+          echo 'UNFLASH_TEST_SMB=127.0.0.1 445 bk uf sm"b\pw' >> "$GITHUB_ENV"
+
+      - name: Tests
+        run: timeout 240 bash tests/run.sh usr/local/sbin/unflash

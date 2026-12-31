@@ -1,0 +1,124 @@
+<?xml version='1.0' standalone='yes'?>
+<!DOCTYPE PLUGIN [
+  <!ENTITY name       "unflash">
+  <!ENTITY author     "kaedinger">
+  <!ENTITY version   "2026.12.28">
+  <!ENTITY launch     "Utilities/Unflash">
+  <!ENTITY releaseURL "https://github.com/kaedinger/unflash/releases/latest/download">
+  <!ENTITY pluginURL  "&releaseURL;/unflash.plg">
+  <!ENTITY rclone     "1.76.1">
+  <!ENTITY rcloneSHA  "76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31">
+]>
+
+<PLUGIN
+  name="&name;"
+  author="&author;"
+  version="&version;"
+  launch="&launch;"
+  pluginURL="&pluginURL;"
+  icon="heartbeat"
+  min="7.2.0"
+  description="Checks the boot stick for files that change on their own, reports damage at once, and keeps verified backups that the USB Creator can restore. Configurable under Utilities."
+>
+
+<CHANGES>
+### next
+- Initial version: quick and full checks of the boot stick (snapshot, bz* against their .sha256, plugin packages against their .plg, kernel log, read speed), alarms as Unraid notifications, backups to local targets with versions, read back after writing and verified again on a schedule, backups to other computers over SMB, WebDAV or SFTP, or to a pasted rclone remote, encrypted by default (rclone, kept on the stick); restoring single files from a backup or the official Unraid release; a Custom Tabs tab showing Unflash's page gets Unflash's icon in the azure and gray themes, if its icon field is empty
+</CHANGES>
+
+<!--
+  ============================================================
+  rclone for network targets: the official release zip, kept on the stick; Unflash
+  unpacks it into RAM for a run that needs it (and checks the binary itself)
+  ============================================================
+-->
+<FILE Name="/boot/config/plugins/&name;/rclone-v&rclone;-linux-amd64.zip">
+<URL>https://downloads.rclone.org/v&rclone;/rclone-v&rclone;-linux-amd64.zip</URL>
+<SHA256>&rcloneSHA;</SHA256>
+</FILE>
+
+<!--
+  ============================================================
+  Install/upgrade the plugin package (TXZ archive)
+  ============================================================
+-->
+<FILE Name="/boot/config/plugins/&name;/&name;.txz">
+<URL>https://github.com/kaedinger/unflash/releases/download/&version;/&name;-&version;-x86_64-1.txz</URL>
+<SHA256>0000000000000000000000000000000000000000000000000000000000000000</SHA256>
+</FILE>
+
+<FILE Run="/bin/bash">
+<INLINE>
+VER="&version;"
+echo "                                                       "
+echo "                     ########           ########       "
+echo "                  ##############     ##############    "
+echo "                 ###################################   "
+echo "                #####################################  "
+echo "                #############   ###################### "
+echo "               ##############   ###################### "
+echo "                ############     ######  ############# "
+echo "                ############  ## ######  ############  "
+echo "                 ########### ###  ####     #########   "
+echo "                             #### ###  ##              "
+echo "                    #############  ##  ##########      "
+echo "                     ############     ##########       "
+echo "                       ###########    ########         "
+echo "                         ##########  #######           "
+echo "                           ###############             "
+echo "                             ###########               "
+echo "                               #######                 "
+echo "                                 ###                   "
+echo "                                                       "
+echo "                                                       "
+echo "              #########################################"
+LEFT="  U N F L A S H  "
+RIGHT="v${VER}  "
+PAD=$(( 39 - ${#LEFT} - ${#RIGHT} ))
+printf "              #%s%${PAD}s%s#\n" "$LEFT" "" "$RIGHT"
+echo "              #########################################"
+echo ""
+
+removepkg &name; 2>/dev/null
+installpkg /boot/config/plugins/&name;/&name;.txz
+</INLINE>
+</FILE>
+
+<!--
+  =====================================================
+  Post-install: the log back from the stick, schedules
+  =====================================================
+-->
+<FILE Run="/bin/bash">
+<INLINE>
+# no unflash.cfg yet: every setting has its default (unflash.cfg.default)
+mkdir -p /boot/config/plugins/unflash /var/run/unflash
+# an older rclone zip from a previous version
+for f in /boot/config/plugins/unflash/rclone-v*-linux-amd64.zip; do
+  [ "$f" = "/boot/config/plugins/unflash/rclone-v&rclone;-linux-amd64.zip" ] || rm -f "$f"
+done
+chmod +x /usr/local/sbin/unflash /usr/local/emhttp/plugins/unflash/event/* 2>/dev/null
+/usr/local/sbin/unflash boot
+# update_cron takes our cron file only once plugin has linked /var/log/plugins/&name;.plg, which it does after this
+setsid bash -c 'for i in $(seq 60); do [ -e /var/log/plugins/&name;.plg ] &amp;&amp; break; sleep 1; done; /usr/local/sbin/update_cron' &gt;/dev/null 2&gt;&amp;1 &lt;/dev/null &amp;
+echo "Unflash plugin installed successfully."
+</INLINE>
+</FILE>
+
+<!--
+  ===============================================
+  Removal: schedules gone, settings and data kept
+  ===============================================
+-->
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+/usr/local/sbin/unflash persist-log 2>/dev/null
+rm -f /boot/config/plugins/unflash/unflash.cron
+removepkg &name;
+/usr/local/sbin/update_cron 2>/dev/null
+rm -rf /var/run/unflash /tmp/plugins/unflash-stable.txt /tmp/plugins/unflash-beta.txt
+echo "Unflash plugin removed. Settings, snapshot and backups preserved."
+</INLINE>
+</FILE>
+
+</PLUGIN>

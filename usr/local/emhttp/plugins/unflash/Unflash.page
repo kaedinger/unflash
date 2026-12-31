@@ -1,0 +1,7 @@
+Menu="Utilities"
+Title="Unflash"
+Icon="heartbeat"
+---
+<?php
+include('/usr/local/emhttp/plugins/unflash/Unflash.php');
+?>
