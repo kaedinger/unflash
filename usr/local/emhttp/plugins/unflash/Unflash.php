@@ -787,12 +787,16 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
               (s.verify_ok === false && s.verify_result ? '<div style="color:var(--uf-bad)">' + esc(s.verify_result) + '</div>' : '');
       if (s.missed) h = '<div style="color:var(--uf-warn)">' + esc(s.missed) + '</div>' + h;
       // fine: read back when made; verified with the target's last verify, if it came after
-      var fine = function (v) { return 'Read back when it was made; ' + (s.last_verify && s.last_verify >= v.time ? 'verified ' + when(s.last_verify) : 'not verified yet'); };
+      // a fine backup: by the target's last verify if that came after it, else by the read-back right after the backup
+      var fine = function (v) {
+        return s.last_verify && s.last_verify >= v.time ? 'Verified ' + when(s.last_verify).replace(/ \(.*/, '') : 'Verified ' + when(v.time).replace(/ \(.*/, '') + ' after backup';
+      };
       var row = function (v) {
         var dl = v.status !== 'damaged' ? '<a href="' + EXEC + '?action=download&id=' + id + '&name=' + encodeURIComponent(v.name) + '" title="' + esc(v.name) + '">Download</a>' : '';
-        return '<tr class="' + (v.status === 'damaged' ? 'uf-damaged' : '') + '"><td>' + esc(when(v.time).replace(/ \(.*/, '')) +
+        var tip = v.status === 'ok' ? ' title="' + esc(fine(v)) + '"' : '';   // on the row but Download (that has its own)
+        return '<tr class="' + (v.status === 'damaged' ? 'uf-damaged' : '') + '"><td' + tip + '>' + esc(when(v.time).replace(/ \(.*/, '')) +
                (v.name === s.pinned ? ' <i class="fa fa-thumb-tack" title="last good before the damage"></i>' : '') +
-               '</td><td>' + esc(bytes(v.size)) + '</td><td>' + (v.status === 'ok' ? '<span style="color:var(--uf-ok)" title="' + esc(fine(v)) + '">fine</span>' : esc(v.status)) + '</td><td>' + dl + '</td></tr>';
+               '</td><td' + tip + '>' + esc(bytes(v.size)) + '</td><td' + tip + '>' + (v.status === 'ok' ? '<span style="color:var(--uf-ok)">fine</span>' : esc(v.status)) + '</td><td>' + dl + '</td></tr>';
       };
       var table = function (vs) { return '<table class="uf-versions"><colgroup><col><col class="uf-c-size"><col class="uf-c-st"><col class="uf-c-dl"></colgroup>' + vs.map(row).join('') + '</table>'; };
       if (s.versions.length) {
