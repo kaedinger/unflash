@@ -69,9 +69,8 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-sched select { background-image: none; padding-right: .5rem; }
 
 /* Targets: a fold per target */
-/* the settings: labels, then fields as wide as the other fields on the page (nothing sticks out); the status above them as wide as those */
-.uf-target { width: fit-content; min-width: var(--uf-col); max-width: 100%; box-sizing: border-box; }
-.uf-target > summary, .uf-t-state { max-width: var(--uf-col); }
+/* the whole target, labels included, within the settings column; nothing sticks out */
+.uf-target { width: var(--uf-col); max-width: 100%; box-sizing: border-box; }
 .uf-target summary { cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uf-t-state { margin: 6px 0 4px; }
 .uf-t-settings { margin: 6px 0 2px; }
@@ -80,12 +79,14 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-restore-dl { margin: 8px 0; }
 .uf-t-settings > summary, .uf-more > summary { cursor: pointer; user-select: none; opacity: .8; }
 .uf-hint { font-size: .9em; opacity: .7; margin-top: 4px; }
-.uf-grid { display: grid; grid-template-columns: 6.5em minmax(0, var(--uf-col)); row-gap: 5px; column-gap: 8px; align-items: center; margin: 6px 0 6px 1em; }
+.uf-grid { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); row-gap: 5px; column-gap: 8px; align-items: center; margin: 6px 0 6px 1em; }
 .uf-grid input[type=text] { width: 100%; min-width: 0; box-sizing: border-box; }
 .uf-grid input[type=number] { width: 4em; min-width: 0; }
 .uf-grid input[type=checkbox] { width: auto; margin: 0 .3em 0 0; vertical-align: middle; }
 .uf-grid select { min-width: 0; max-width: 100%; }
 .uf-grid .uf-top { align-self: start; padding-top: 3px; }
+.uf-hostline { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.uf-grid .uf-hostline input.uf-t-host { flex: 1 1 auto; width: auto; min-width: 0; }
 .uf-folder { display: flex; gap: 4px; align-items: center; }
 .uf-folder select { flex: 0 1 auto; }
 .uf-folder input { flex: 1 1 auto; font-family: monospace; }
@@ -100,7 +101,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 /* target settings: groups with a gap between them; Advanced folds */
 .uf-grid .uf-gap-after { margin-bottom: 10px; }
 .uf-grid .uf-gap-before { margin-top: 10px; }
-.uf-adv > summary { cursor: pointer; user-select: none; opacity: .8; }
+.uf-target .uf-adv > summary { cursor: pointer; user-select: none; opacity: .8; white-space: normal; }
 .uf-adv-body > div { margin-top: 5px; }
 .uf-adv-label { cursor: pointer; user-select: none; }
 #uf-targets-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -668,7 +669,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
         frow('', 'Name', '<input type="text" class="uf-t-name" value="' + esc(t.NAME || '') + '" placeholder="optional" spellcheck="false">') +
         frow('', 'Type', tsel, 'uf-gap-after') +
         frow('local', 'Folder', '<span class="uf-folder"><select class="uf-t-place">' + opts + '</select>/<input type="text" class="uf-t-sub" value="' + esc(sub) + '" placeholder="subfolder" spellcheck="false"></span>') +
-        frow('smb sftp', 'Server', inp('uf-t-host', 'HOST', 'name or IP address') + ' <span class="uf-f" data-types="sftp">port ' + inp('uf-t-port uf-short', 'PORT', '22') + '</span>') +
+        frow('smb sftp', 'Server', '<span class="uf-hostline">' + inp('uf-t-host', 'HOST', 'name or IP address') + '<span class="uf-f" data-types="sftp">port ' + inp('uf-t-port uf-short', 'PORT', '22') + '</span></span>') +
         frow('webdav', 'Address', inp('uf-t-url uf-line', 'URL', 'https://cloud.example.com/remote.php/dav/files/USER')) +
         frow('webdav', 'Server kind', '<select class="uf-t-vendor">' + [['nextcloud', 'Nextcloud'], ['owncloud', 'ownCloud'], ['other', 'other']].map(function (o) {
           return '<option value="' + o[0] + '"' + ((t.VENDOR || 'nextcloud') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>') +
