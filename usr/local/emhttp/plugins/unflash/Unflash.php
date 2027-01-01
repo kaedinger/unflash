@@ -95,7 +95,11 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-versions tr.uf-damaged td { color: var(--uf-bad); }
 .uf-del { cursor: pointer; opacity: 0.6; }
 .uf-del:hover { opacity: 1; color: var(--uf-bad); }
-#uf-add-btn { width: fit-content !important; min-width: 0 !important; padding-left: 1.5em; padding-right: 1.5em; }
+#uf-targets-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* a new target: the whole column wide, highlighted until Apply */
+.uf-target.uf-new { width: 100%; max-width: none; box-sizing: border-box; padding: 4px 8px; border-radius: 4px;
+  background: color-mix(in srgb, var(--uf-warn) 12%, transparent); }
+.uf-grid textarea, .uf-grid .uf-line { width: 100% !important; min-width: 0; box-sizing: border-box; }
 
 .uf-bordered { border: 1px solid rgba(128,128,128,0.35); border-radius: 4px; }
 
@@ -156,15 +160,14 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 
   <dt class="uf-has-help" data-help="uf-targets-help" onclick="ufToggleHelp(this)">Backup targets</dt>
   <dd id="uf-targets-head">
-    <span class="uf-muted" id="uf-targets-summary"></span>
+    <div id="uf-targets-line"><span class="uf-muted" id="uf-targets-summary"></span>
+      <button type="button" class="uf-small" id="uf-add-btn" onclick="ufAddTarget()" title="A new target; it is made with Apply">Add target</button></div>
     <div class="uf-actions" id="uf-targets-actions">
       <button type="button" class="uf-small uf-job" data-job="backup all" onclick="ufBackupAll()">Back up to all</button>
       <button type="button" class="uf-small" onclick="ufGoRestore()">Restore</button>
     </div>
     <div class="uf-help" id="uf-targets-help">Where backups go: a share or pool on this server, or another computer over SMB, WebDAV (Nextcloud, ownCloud, ...) or SFTP; experienced users can paste their own <code>rclone</code> remote. Backups to another computer are encrypted by default: the password is shown once when the target is made, and without it they can't be restored. <em>Download</em> on this page gives them decrypted. A backup is made only after a full check without damage, while the check reads the stick, so it holds exactly what was checked; it is read back from the target before it is deemed valid. Each is a zip the Unraid USB Creator writes onto a new stick (<em>Restore Backup</em>, <em>Local Zip</em>). Backups hold the license key and settings: if not encrypted, keep them on a share only trusted users can read. <br><strong>Keep</strong>: the newest backups kept, plus the newest of each month for this many months. While the stick has damage, nothing is deleted. <strong>Also after changes</strong>: a backup as well when the hourly quick check finds that files changed since the newest backup (a new plugin, changed settings), 10 minutes after the last change. A file only rewritten with the same content is no change. <strong>Verify</strong>: every stored backup read again and checked.</div>
   </dd>
-  <dt id="uf-targets-end">&nbsp;</dt>
-  <dd><button type="button" id="uf-add-btn" onclick="ufAddTarget()">Add target</button></dd>
 
   <dt id="uf-restore-dt" class="uf-has-help" onclick="ufToggleHelp(this)">Restore</dt>
   <dd>
@@ -349,7 +352,13 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   if (lb) lb.scrollTop = lb.scrollHeight;
 
   function esc(t) { return $('<i>').text(t == null ? '' : String(t)).html(); }
-  function changed() { applyBtn.disabled = false; }
+  // dirty: changes other than to new targets, so cancelling a new target leaves Apply as it was
+  var dirty = false;
+  function changed(src) {
+    src = src && src.target ? src.target : src;
+    if (!src || !$(src).closest('dd.uf-new').length) dirty = true;
+    applyBtn.disabled = false;
+  }
   function showMsg(text, ok) {
     msgEl.innerHTML = text ? '<span style="color:var(' + (ok ? '--uf-ok' : '--uf-bad') + ')">' + esc(text) + '</span>' : '';
   }
@@ -419,7 +428,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     return k;
   }
   function schedInit(el, value, hourly) { $(el).html(schedHtml(value, hourly)); schedShow(el); }
-  $(document).on('change input', '.uf-sched select, .uf-sched input', function () { schedShow($(this).closest('.uf-sched')); changed(); });
+  $(document).on('change input', '.uf-sched select, .uf-sched input', function () { schedShow($(this).closest('.uf-sched')); changed(this); });
   $('.uf-sched[data-key]').each(function () { schedInit(this, cfg[this.dataset.key], this.dataset.hourly === '1'); });
   $('#uf_NOTIFY_WARNINGS, #uf_NOTIFY_BACKUPS, #uf_LOG_LEVEL').on('change', changed);
 
@@ -634,7 +643,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   function renderTargets() {
     $('.uf-target-row').remove();
     var html = targets.map(function (t) {
-      var type = t.TYPE || 'local', saved = !!cfg['TARGET_' + t.id + '_TYPE'] || !!cfg['TARGET_' + t.id + '_PATH'];
+      var type = t.TYPE || 'local', saved = isSaved(t);
       var path = type === 'local' ? t.PATH || '' : '', place = placeOf(path), sub = place ? path.slice(place.length).replace(/^\//, '') : path;
       var opts = places.map(function (p) { return '<option' + (p === place ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('');
       if (!place) opts = '<option value="" selected>' + (path ? 'other:' : 'choose') + '</option>' + opts;
@@ -643,7 +652,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
       var net = 'smb webdav sftp custom', v = function (f) { return esc(t[f] || ''); };
       var inp = function (cls, f, ph, extra) { return '<input type="text" class="' + cls + '" value="' + v(f) + '" placeholder="' + ph + '" spellcheck="false"' + (extra || '') + '>'; };
       return '<dt class="uf-target-row uf-row-name"><code title="' + esc(tlabel(t)) + '">' + esc(tlabel(t)) + '</code></dt>' +
-        '<dd class="uf-target-row" data-id="' + t.id + '"><details class="uf-target"' + (openTargets[t.id] || !saved ? ' open' : '') + '>' +
+        '<dd class="uf-target-row' + (saved ? '' : ' uf-new') + '" data-id="' + t.id + '"><details class="uf-target' + (saved ? '' : ' uf-new') + '"' + (openTargets[t.id] || !saved ? ' open' : '') + '>' +
         '<summary><span class="uf-t-summary"></span></summary><div class="uf-t-state"></div>' +
         '<details class="uf-t-settings"' + (setOpen[t.id] || !saved ? ' open' : '') + '><summary>Settings</summary><div class="uf-grid">' +
         frow('', 'Type', tsel) +
@@ -670,10 +679,11 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
         frow('', 'Keep', '<input type="number" min="1" max="365" class="uf-t-keep" value="' + esc(t.KEEP || DEF.TARGET_KEEP) + '"> newest, and of the last <input type="number" min="0" max="120" class="uf-t-monthly" value="' + esc(t.MONTHLY || DEF.TARGET_MONTHLY) + '"> months one each') +
         frow('', 'Advanced', '<label title="The zip then lacks bzimage, bzroot, bzmodules, ... (about 1.3 GB). Restoring needs the official Unraid zip of the same version as well; the backup notes which."><input type="checkbox" class="uf-t-skipbz"' + (t.SKIP_BZ === 'yes' ? ' checked' : '') + '> leave out the system files (bz*)</label>') +
         frow('', '', '<label><input type="checkbox" class="uf-t-on"' + (t.ENABLED !== 'no' ? ' checked' : '') + '> enabled</label>' +
-          '<span class="uf-del" title="Its backups stay where they are" style="float:right"><i class="fa fa-trash"></i> remove target</span>') +
+          (saved ? '<span class="uf-del" title="Its backups stay where they are" style="float:right"><i class="fa fa-trash"></i> remove target</span>' : '')) +
+        (saved ? '' : frow('', '', '<button type="button" class="uf-small uf-cancel">Cancel</button>')) +
         '</div></details></details></dd>';
     }).join('');
-    $(html).insertBefore('#uf-targets-end');
+    $(html).insertBefore('#uf-restore-dt');
     $('dd.uf-target-row').each(function () {
       var t = targets.filter(function (x) { return x.id === +this.dataset.id; }, this)[0];
       schedInit($(this).find('.uf-t-backup'), t.BACKUP || DEF.TARGET_BACKUP, false);
@@ -686,6 +696,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     renderTargetStatus();
   }
   function target(id) { return targets.filter(function (x) { return x.id === id; })[0]; }
+  function isSaved(t) { return !!cfg['TARGET_' + t.id + '_TYPE'] || !!cfg['TARGET_' + t.id + '_PATH']; }
   // encryption on for a new network target: a password made on the server, shown once
   function needPassword(t, el) {
     if ((t.TYPE || 'local') === 'local' || t.ENCRYPT === 'no' || has(t.id, 'CRYPT') || t._pw) return;
@@ -707,7 +718,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   });
   $(document).on('click', 'dd.uf-target-row .uf-copy', function () {
     var el = $(this).closest('dd'), t = target(+el.data('id')), btn = this;
-    var done = function () { t._copied = true; btn.textContent = 'Copied'; changed(); };
+    var done = function () { t._copied = true; btn.textContent = 'Copied'; changed(btn); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t._pw).then(done, function () { selectPw(el); });
     else { selectPw(el); try { if (document.execCommand('copy')) done(); } catch (e) {} }
   });
@@ -728,11 +739,11 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
       var id = +this.dataset.id, s = (status.targets || []).filter(function (x) { return x.id === id; })[0], el = $(this);
       var t = targets.filter(function (x) { return x.id === id; })[0] || {};
       var ok = s && s.versions ? s.versions.filter(function (v) { return v.status === 'ok'; }) : [];
-      el.find('.uf-t-summary').html(!s ? '<span class="uf-muted">not saved yet</span>'
+      el.find('.uf-t-summary').html(!s ? '<span style="color:var(--uf-warn)">not saved yet - don\'t forget to click Apply</span>'
         : (t.ENABLED === 'no' ? '<span class="uf-muted">off</span> · ' : '') + esc(ok.length ? ok.length + ' backup' + (ok.length === 1 ? '' : 's') + ', newest ' + ago(ok[0].time) : 'no backup yet') +
           (!s.ok ? ' · <span style="color:var(--uf-bad)">last try failed</span>' : !s.available ? ' · <span style="color:var(--uf-warn)">' + esc(s.why) + '</span>' : '') +
           (s.missed ? ' · <span style="color:var(--uf-warn)">backup missed</span>' : ''));
-      if (!s) { el.find('.uf-t-state').html('<span class="uf-muted">Fill in the settings and Apply; then backups can be made.</span>'); return; }
+      if (!s) { el.find('.uf-t-state').html(''); return; }
       var more = el.find('.uf-more').prop('open');
       var h = s.result ? '<div style="color:var(' + (s.ok ? '--uf-ok' : '--uf-bad') + ')">' + esc(s.result) +
               '</div>' : '';
@@ -779,6 +790,13 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     fromRows();
     targets = targets.filter(function (t) { return t.id !== id; });
     renderTargets(); changed();
+  });
+  $(document).on('click', 'dd.uf-target-row .uf-cancel', function () {
+    var id = +$(this).closest('dd').data('id');
+    fromRows();
+    targets = targets.filter(function (t) { return t.id !== id; });
+    renderTargets();
+    applyBtn.disabled = !dirty && targets.every(isSaved);
   });
   function fromRows() {
     $('dd.uf-target-row').each(function () {
@@ -836,7 +854,14 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     while (targets.some(function (t) { return t.id === id; })) id++;
     if (id > 16) { showMsg('16 targets at most.', false); return; }
     targets.push({ id: id, PATH: '', TYPE: 'local', ENABLED: 'yes', ENCRYPT: 'yes', BACKUP: DEF.TARGET_BACKUP, VERIFY: DEF.TARGET_VERIFY, KEEP: DEF.TARGET_KEEP, MONTHLY: DEF.TARGET_MONTHLY });
-    renderTargets(); changed();
+    renderTargets(); applyBtn.disabled = false;
+    // only the new one open
+    var row = $('dd.uf-target-row[data-id="' + id + '"]');
+    $('dd.uf-target-row').not(row).find('details.uf-target[open]').prop('open', false);
+    // Apply in view, but not at the cost of the new target's top
+    var top = row[0].getBoundingClientRect().top, bottom = applyBtn.getBoundingClientRect().bottom;
+    if (bottom - top < window.innerHeight - 20) applyBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    else row[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   // ---- actions ----
@@ -847,7 +872,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     setBusy(applyBtn, 'Applying…');
     post(data, function (r) {
       showMsg(r.message, r.ok);
-      setIdle(applyBtn); applyBtn.disabled = r.ok;
+      setIdle(applyBtn); applyBtn.disabled = r.ok; if (r.ok) dirty = false;
       if (r.secrets) secrets = r.secrets;
       if (r.ok && r.cfg) { cfg = r.cfg; readTargets(); renderTargets(); $('.uf-sched[data-key]').each(function () { schedInit(this, cfg[this.dataset.key], true); }); }
       apply(r);

@@ -23,6 +23,7 @@
 
 <CHANGES>
 ### next
+- ui: "Add target" is a small button on the targets line; the new target opens alone, highlighted and the whole column wide, with Apply scrolled into view and a Cancel button; settings of SFTP and rclone targets no longer wider than the others
 - ui: typo in the Targets help ("exncrypted")
 
 ### 2026.12.31.65359
