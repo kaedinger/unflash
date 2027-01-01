@@ -531,13 +531,13 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
     var damaged = s.health === 'alarm', sum, body;
     if (best) {
       var tn = best.t.name || best.t.where;
-      sum = 'Newest whole backup: ' + when(best.v.time).replace(/ \(.*/, '') + ' on ' + tn;
+      sum = 'Newest complete backup: ' + when(best.v.time).replace(/ \(.*/, '') + ' on ' + tn;
       body = '<div><a href="' + EXEC + '?action=download&id=' + best.t.id + '&name=' + encodeURIComponent(best.v.name) + '">Download ' + esc(best.v.name) + '</a>' +
              ' <span class="uf-muted">' + esc(bytes(best.v.size)) + '</span></div>';
       if (newer && newer.v.time > best.v.time)
         body += '<div class="uf-muted">Newer backups leave out the system files (bz*), so they can\'t make a stick on their own.</div>';
     } else {
-      sum = 'No whole backup yet';
+      sum = 'No complete backup yet';
       body = '<div class="uf-muted">' + ((s.targets || []).length
         ? 'None of the backups holds the system files (bz*), so none can make a stick on its own. Back up to a target with “leave out bz*” off.'
         : 'Add a backup target above; its first backup can make a new stick.') + '</div>';
