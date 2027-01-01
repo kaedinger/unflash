@@ -67,7 +67,9 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-s-time, .uf-s-mday { white-space: nowrap; }
 
 /* Targets: a fold per target */
-.uf-target { width: var(--uf-col); max-width: 100%; }
+/* the settings: labels, then fields as wide as the other fields on the page (nothing sticks out); the status above them as wide as those */
+.uf-target { width: fit-content; min-width: var(--uf-col); max-width: 100%; box-sizing: border-box; }
+.uf-target > summary, .uf-t-state { max-width: var(--uf-col); }
 .uf-target summary { cursor: pointer; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uf-t-state { margin: 6px 0 4px; }
 .uf-t-settings { margin: 6px 0 2px; }
@@ -76,7 +78,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-restore-dl { margin: 8px 0; }
 .uf-t-settings > summary, .uf-more > summary { cursor: pointer; user-select: none; opacity: .8; }
 .uf-hint { font-size: .9em; opacity: .7; margin-top: 4px; }
-.uf-grid { display: grid; grid-template-columns: 6.5em 1fr; row-gap: 5px; column-gap: 8px; align-items: center; margin: 6px 0 6px 1em; }
+.uf-grid { display: grid; grid-template-columns: 6.5em minmax(0, var(--uf-col)); row-gap: 5px; column-gap: 8px; align-items: center; margin: 6px 0 6px 1em; }
 .uf-grid input[type=text] { width: 100%; min-width: 0; box-sizing: border-box; }
 .uf-grid input[type=number] { width: 4em; min-width: 0; }
 .uf-grid input[type=checkbox] { width: auto; margin: 0 .3em 0 0; vertical-align: middle; }
@@ -93,11 +95,15 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-versions col.uf-c-dl { width: 7em; }
 .uf-versions td:last-child { text-align: right; }
 .uf-versions tr.uf-damaged td { color: var(--uf-bad); }
-.uf-del { cursor: pointer; opacity: 0.6; }
-.uf-del:hover { opacity: 1; color: var(--uf-bad); }
+/* target settings: groups with a gap between them; Advanced folds */
+.uf-grid .uf-gap-after { margin-bottom: 10px; }
+.uf-grid .uf-gap-before { margin-top: 10px; }
+.uf-adv > summary { cursor: pointer; user-select: none; opacity: .8; }
+.uf-adv-body > div { margin-top: 5px; }
+.uf-adv-label { cursor: pointer; user-select: none; }
 #uf-targets-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-/* a new target: the whole column wide, highlighted until Apply */
-.uf-target.uf-new { width: 100%; max-width: none; box-sizing: border-box; padding: 4px 8px; border-radius: 4px;
+/* a new target: highlighted until Apply */
+.uf-target.uf-new { padding: 4px 8px; border-radius: 4px;
   background: color-mix(in srgb, var(--uf-warn) 12%, transparent); }
 .uf-grid textarea, .uf-grid .uf-line { width: 100% !important; min-width: 0; box-sizing: border-box; }
 
@@ -166,7 +172,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
       <button type="button" class="uf-small uf-job" data-job="backup all" onclick="ufBackupAll()">Back up to all</button>
       <button type="button" class="uf-small" onclick="ufGoRestore()">Restore</button>
     </div>
-    <div class="uf-help" id="uf-targets-help">Where backups go: a share or pool on this server, or another computer over SMB, WebDAV (Nextcloud, ownCloud, ...) or SFTP; experienced users can paste their own <code>rclone</code> remote. Backups to another computer are encrypted by default: the password is shown once when the target is made, and without it they can't be restored. <em>Download</em> on this page gives them decrypted. A backup is made only after a full check without damage, while the check reads the stick, so it holds exactly what was checked; it is read back from the target before it is deemed valid. Each is a zip the Unraid USB Creator writes onto a new stick (<em>Restore Backup</em>, <em>Local Zip</em>). Backups hold the license key and settings: if not encrypted, keep them on a share only trusted users can read. <br><strong>Keep</strong>: the newest backups kept, plus the newest of each month for this many months. While the stick has damage, nothing is deleted. <strong>Also after changes</strong>: a backup as well when the hourly quick check finds that files changed since the newest backup (a new plugin, changed settings), 10 minutes after the last change. A file only rewritten with the same content is no change. <strong>Verify</strong>: every stored backup read again and checked.</div>
+    <div class="uf-help" id="uf-targets-help">Where backups go: a share or pool on this server, or another computer over SMB, WebDAV (Nextcloud, ownCloud, ...) or SFTP; experienced users can paste their own <code>rclone</code> remote. Backups to another computer are encrypted by default: the password is shown once when the target is made, and without it they can't be restored. <em>Download</em> on this page gives them decrypted. A backup is made only after a full check without damage, while the check reads the stick, so it holds exactly what was checked; it is read back from the target before it is deemed valid. Each is a zip the Unraid USB Creator writes onto a new stick (<em>Restore Backup</em>, <em>Local Zip</em>). Backups hold the license key and settings: if not encrypted, keep them on a share only trusted users can read. <br><strong>Keep</strong>: the newest backups kept, plus the newest of each month for this many months. While the stick has damage, nothing is deleted. <strong>Also after changes</strong>: a backup as well when the hourly quick check finds that files changed since the newest backup (a new plugin, changed settings), 10 minutes after the last change. A file only rewritten with the same content is no change. <strong>Verify</strong> (under <em>Advanced</em>): every stored backup read again and checked. Over the network, that read-back and each verify download the backups again: that is the traffic.</div>
   </dd>
 
   <dt id="uf-restore-dt" class="uf-has-help" onclick="ufToggleHelp(this)">Restore</dt>
@@ -619,8 +625,9 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     return w ? w + (t.PATH ? '/' + t.PATH : '') : 'new target';
   }
   // a row of the settings grid, shown for these types only ('' = all)
-  function frow(types, label, field) {
-    return '<span class="uf-f" data-types="' + types + '">' + label + '</span><span class="uf-f" data-types="' + types + '">' + field + '</span>';
+  function frow(types, label, field, cls) {
+    var c = 'uf-f' + (cls ? ' ' + cls : '');
+    return '<span class="' + c + '" data-types="' + types + '">' + label + '</span><span class="' + c + '" data-types="' + types + '">' + field + '</span>';
   }
   function pw(cls, id, f, hint) {
     return '<input type="password" class="' + cls + '" autocomplete="new-password" spellcheck="false" placeholder="' +
@@ -655,7 +662,9 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
         '<dd class="uf-target-row' + (saved ? '' : ' uf-new') + '" data-id="' + t.id + '"><details class="uf-target' + (saved ? '' : ' uf-new') + '"' + (openTargets[t.id] || !saved ? ' open' : '') + '>' +
         '<summary><span class="uf-t-summary"></span></summary><div class="uf-t-state"></div>' +
         '<details class="uf-t-settings"' + (setOpen[t.id] || !saved ? ' open' : '') + '><summary>Settings</summary><div class="uf-grid">' +
-        frow('', 'Type', tsel) +
+        frow('', '', '<label><input type="checkbox" class="uf-t-on"' + (t.ENABLED !== 'no' ? ' checked' : '') + '> enabled</label>') +
+        frow('', 'Name', '<input type="text" class="uf-t-name" value="' + esc(t.NAME || '') + '" placeholder="optional" spellcheck="false">') +
+        frow('', 'Type', tsel, 'uf-gap-after') +
         frow('local', 'Folder', '<span class="uf-folder"><select class="uf-t-place">' + opts + '</select>/<input type="text" class="uf-t-sub" value="' + esc(sub) + '" placeholder="subfolder" spellcheck="false"></span>') +
         frow('smb sftp', 'Server', inp('uf-t-host', 'HOST', 'name or IP address') + ' <span class="uf-f" data-types="sftp">port ' + inp('uf-t-port uf-short', 'PORT', '22') + '</span>') +
         frow('webdav', 'Address', inp('uf-t-url uf-line', 'URL', 'https://cloud.example.com/remote.php/dav/files/USER')) +
@@ -670,17 +679,14 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
         frow('custom', 'rclone remote', '<textarea class="uf-t-custom uf-line" rows="4" spellcheck="false" placeholder="' +
           (has(t.id, 'CUSTOM') ? 'kept; paste to change' : '[name]&#10;type = ...&#10;(a section from rclone.conf)') + '"></textarea>') +
         frow(net, 'Encryption', '<span class="uf-t-crypt">' + cryptHtml(t) + '</span>') +
-        frow(net, '', '<button type="button" class="uf-small uf-test">Test connection</button> <span class="uf-t-testmsg"></span>' +
-          '<div class="uf-hint">Each backup is read back over the network after it is written, and every kept backup again at each verify: that is the traffic.</div>') +
-        frow('', 'Name', '<input type="text" class="uf-t-name" value="' + esc(t.NAME || '') + '" placeholder="optional" spellcheck="false">') +
-        frow('', 'Back up', '<span class="uf-sched uf-t-backup"></span>') +
+        frow(net, '', '<button type="button" class="uf-small uf-test">Test connection</button> <span class="uf-t-testmsg"></span>') +
+        frow('', 'Schedule', '<span class="uf-sched uf-t-backup"></span>', 'uf-gap-before') +
         frow('', '', '<label><input type="checkbox" class="uf-t-after"' + (t.AFTER_CHANGE === 'yes' ? ' checked' : '') + '> also after changes</label>') +
-        frow('', 'Verify', '<span class="uf-sched uf-t-verify"></span>') +
         frow('', 'Keep', '<input type="number" min="1" max="365" class="uf-t-keep" value="' + esc(t.KEEP || DEF.TARGET_KEEP) + '"> newest, and of the last <input type="number" min="0" max="120" class="uf-t-monthly" value="' + esc(t.MONTHLY || DEF.TARGET_MONTHLY) + '"> months one each') +
-        frow('', 'Advanced', '<label title="The zip then lacks bzimage, bzroot, bzmodules, ... (about 1.3 GB). Restoring needs the official Unraid zip of the same version as well; the backup notes which."><input type="checkbox" class="uf-t-skipbz"' + (t.SKIP_BZ === 'yes' ? ' checked' : '') + '> leave out the system files (bz*)</label>') +
-        frow('', '', '<label><input type="checkbox" class="uf-t-on"' + (t.ENABLED !== 'no' ? ' checked' : '') + '> enabled</label>' +
-          (saved ? '<span class="uf-del" title="Its backups stay where they are" style="float:right"><i class="fa fa-trash"></i> remove target</span>' : '')) +
-        (saved ? '' : frow('', '', '<button type="button" class="uf-small uf-cancel">Cancel</button>')) +
+        frow('', '<span class="uf-adv-label">Advanced</span>', '<details class="uf-adv"' + (advOpen[t.id] ? ' open' : '') + '><summary class="uf-adv-sum"></summary><div class="uf-adv-body">' +
+          '<div>Verify <span class="uf-sched uf-t-verify"></span></div><div>' + '<label title="The zip then lacks bzimage, bzroot, bzmodules, ... (about 1.3 GB). Restoring needs the official Unraid zip of the same version as well; the backup notes which."><input type="checkbox" class="uf-t-skipbz"' + (t.SKIP_BZ === 'yes' ? ' checked' : '') + '> leave out the system files (bz*)</label>' + '</div></div></details>', 'uf-gap-before uf-top') +
+        frow('', '', saved ? '<button type="button" class="uf-small uf-delete" title="Its backups stay where they are. Takes effect with Apply.">Delete target</button>'
+                           : '<button type="button" class="uf-small uf-cancel">Cancel</button>', 'uf-gap-before') +
         '</div></details></details></dd>';
     }).join('');
     $(html).insertBefore('#uf-restore-dt');
@@ -688,13 +694,21 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
       var t = targets.filter(function (x) { return x.id === +this.dataset.id; }, this)[0];
       schedInit($(this).find('.uf-t-backup'), t.BACKUP || DEF.TARGET_BACKUP, false);
       schedInit($(this).find('.uf-t-verify'), t.VERIFY || DEF.TARGET_VERIFY, false);
-      showType($(this));
+      showType($(this)); advSummary($(this));
     });
     showIgnore();
     $('#uf-targets-summary').text(targets.length ? targets.length + ' target' + (targets.length === 1 ? '' : 's') : 'none yet: no backups are made');
     $('#uf-targets-actions').toggle(targets.length > 0);
     renderTargetStatus();
   }
+  // the folded Advanced settings in a few words
+  function advSummary(el) {
+    var v = schedVal(el.find('.uf-t-verify')).split(' '), k = v[0], at = v[v.length - 1];
+    var ver = k === 'off' ? 'no verify' : k === 'daily' ? 'verify daily at ' + at : k === 'weekly' ? 'verify ' + DAYS[v[1]] + 's at ' + at : 'verify monthly, day ' + v[1] + ' at ' + at;
+    el.find('.uf-adv-sum').text('system files ' + (el.find('.uf-t-skipbz').prop('checked') ? 'excluded' : 'included') + ', ' + ver);
+  }
+  $(document).on('change', 'dd.uf-target-row .uf-adv input, dd.uf-target-row .uf-adv select', function () { advSummary($(this).closest('dd')); });
+  $(document).on('click', 'dd.uf-target-row .uf-adv-label', function () { var d = $(this).closest('dd').find('.uf-adv')[0]; d.open = !d.open; });
   function target(id) { return targets.filter(function (x) { return x.id === id; })[0]; }
   function isSaved(t) { return !!cfg['TARGET_' + t.id + '_TYPE'] || !!cfg['TARGET_' + t.id + '_PATH']; }
   // encryption on for a new network target: a password made on the server, shown once
@@ -769,12 +783,13 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
       el.find('.uf-t-state').html(h);
     });
   }
-  var setOpen = {};
+  var setOpen = {}, advOpen = {};
   // 'toggle' doesn't bubble: caught on the way down
   document.addEventListener('toggle', function (e) {
     var d = e.target, id = d.closest && $(d).closest('dd.uf-target-row').data('id');
     if (!id) return;
     if (d.classList.contains('uf-t-settings')) setOpen[id] = d.open;
+    else if (d.classList.contains('uf-adv')) advOpen[id] = d.open;
     else if (d.classList.contains('uf-target')) {
       openTargets[id] = d.open ? 1 : 0;
       localStorage.setItem('ufOpenTargets', JSON.stringify(openTargets));
@@ -785,7 +800,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   $('#uf_CHANGE_IGNORE').on('input', changed);
   // the ignore list only matters with backups after changes
   function showIgnore() { $('.uf-ignore-row').toggle($('.uf-t-after:checked').length > 0); }
-  $(document).on('click', 'dd.uf-target-row .uf-del', function () {
+  $(document).on('click', 'dd.uf-target-row .uf-delete', function () {
     var id = +$(this).closest('dd').data('id');
     fromRows();
     targets = targets.filter(function (t) { return t.id !== id; });
