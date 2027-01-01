@@ -302,6 +302,8 @@ bool run_verify(const Target& t, State& st) {
     }
     auto& ts = st.targets[t.id];
     ts.last_verify = now_s();
+    // it got through: an earlier verify that couldn't (target gone, connection) is over; a failed backup stays
+    if (!ts.ok && starts_with(ts.last_result, "Not verified")) { ts.ok = true; ts.last_result.clear(); }
     log_info("Verified " + pl->where() + ": " + std::to_string(ok) + " fine" + (bad ? ", " + std::to_string(bad) + " damaged" : ""));
     remember(t, *pl, st);
     if (!save_state(st, err)) log_error("Can't save the state: " + err);

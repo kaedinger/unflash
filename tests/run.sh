@@ -205,6 +205,10 @@ check "verify: a damaged backup is marked and notified" '! "$U" verify --target 
 check "status: listed as damaged" 'st targets.0.versions | grep -q damaged'
 W=$(ls "$TGT"/Tower/*.zip | head -1); echo 0000 > "$W.sha256"
 check "verify: a wrong checksum file over a good backup is rewritten" '"$U" verify --target 1 2>/dev/null; [ "$(cut -c1-64 "$W.sha256")" = "$(sha256sum "$W" | cut -c1-64)" ]'
+printf '/dev/sdz1 %s vfat rw,noatime 0 0\n' "$B" > "$T/mounts"
+check "verify: target not there: not verified" '! "$U" verify --target 1 2>/dev/null; st targets.0.result | grep -q "^Not verified"'
+mounts
+check "verify: the next one that gets through clears it" '"$U" verify --target 1 2>/dev/null; [ "$(st targets.0.ok)" = True ] && [ -z "$(st targets.0.result)" ]'
 
 # ---- the page's "Back up to all" -----------------------------------------------------------------------------
 sleep 1; v0=$(st targets.0.versions.0.name)
