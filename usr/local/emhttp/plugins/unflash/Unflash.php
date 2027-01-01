@@ -370,10 +370,17 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
   function esc(t) { return $('<i>').text(t == null ? '' : String(t)).html(); }
   // dirty: changes other than to new targets, so cancelling a new target leaves Apply as it was
   var dirty = false;
+  var NOT_SAVED = '<span style="color:var(--uf-warn)">not saved yet - don\'t forget to click Apply</span>';
   function changed(src) {
     src = src && src.target ? src.target : src;
     if (!src || !$(src).closest('dd.uf-new').length) dirty = true;
     applyBtn.disabled = false;
+    // a saved target changed: its top line says so until Apply
+    var row = src && $(src).closest('dd.uf-target-row').not('.uf-new, .uf-del-row');
+    if (row && row.length) {
+      var t = targets.filter(function (x) { return x.id === +row.data('id'); })[0];
+      if (t) { t._edited = true; row.find('.uf-t-summary').html(NOT_SAVED); }
+    }
   }
   function showMsg(text, ok) {
     msgEl.innerHTML = text ? '<span style="color:var(' + (ok ? '--uf-ok' : '--uf-bad') + ')">' + esc(text) + '</span>' : '';
@@ -662,7 +669,7 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
     var html = targets.map(function (t) {
       if (t._del) return '<dt class="uf-target-row uf-row-name uf-deleting"><code title="' + esc(tlabel(t)) + '">' + esc(tlabel(t)) + '</code></dt>' +
         '<dd class="uf-target-row uf-del-row" data-id="' + t.id + '"><div class="uf-target uf-deleting">' +
-        '<div style="color:var(--uf-bad)">deleted with Apply - its backups stay where they are</div><div class="uf-bottom">' +
+        '<div style="color:var(--uf-bad)">deleted with Apply - existing backups are kept</div><div class="uf-bottom">' +
         '<button type="button" class="uf-small" onclick="ufSave()" title="The same as Apply below">Apply</button><button type="button" class="uf-small uf-undo">Undo</button></div></div></dd>';
       var type = t.TYPE || 'local', saved = isSaved(t);
       var path = type === 'local' ? t.PATH || '' : '', place = placeOf(path), sub = place ? path.slice(place.length).replace(/^\//, '') : path;
@@ -700,7 +707,7 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
         frow('', '', '<input type="number" min="0" max="120" class="uf-t-monthly" value="' + esc(t.MONTHLY || DEF.TARGET_MONTHLY) + '"> months, the newest of each') +
         frow('', '<span class="uf-adv-label">Advanced</span>', '<details class="uf-adv"' + (advOpen[t.id] ? ' open' : '') + '><summary class="uf-adv-sum"></summary><div class="uf-adv-body">' +
           '<div>Verify <span class="uf-sched uf-t-verify"></span></div><div>' + '<label title="The zip then lacks bzimage, bzroot, bzmodules, ... (about 1.3 GB). Restoring needs the official Unraid zip of the same version as well; the backup notes which."><input type="checkbox" class="uf-t-skipbz"' + (t.SKIP_BZ === 'yes' ? ' checked' : '') + '> leave out the system files (bz*)</label>' + '</div></div></details>', 'uf-gap-before uf-top') +
-        '<div class="uf-f uf-bottom uf-gap-before">' + (saved ? '<button type="button" class="uf-small uf-delete" title="Its backups stay where they are">Delete target</button>'
+        '<div class="uf-f uf-bottom uf-gap-before">' + (saved ? '<button type="button" class="uf-small uf-delete" title="Existing backups are kept">Delete target</button>'
           : '<button type="button" class="uf-small" onclick="ufSave()" title="The same as Apply below">Apply</button><button type="button" class="uf-small uf-cancel">Discard</button>') + '</div>' +
         '</div></details></details></dd>';
     }).join('');
@@ -719,8 +726,8 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
   }
   // the folded Advanced settings in a few words
   function advSummary(el) {
-    var v = schedVal(el.find('.uf-t-verify')).split(' '), k = v[0], at = v[v.length - 1];
-    var ver = k === 'off' ? 'no verify' : k === 'daily' ? 'verify daily at ' + at : k === 'weekly' ? 'verify ' + DAYS[v[1]] + 's at ' + at : 'verify monthly, day ' + v[1] + ' at ' + at;
+    var k = schedVal(el.find('.uf-t-verify')).split(' ')[0];
+    var ver = k === 'off' ? 'no verify' : 'verify ' + k;
     el.find('.uf-adv-sum').text('system files ' + (el.find('.uf-t-skipbz').prop('checked') ? 'excluded' : 'included') + ', ' + ver);
   }
   $(document).on('change', 'dd.uf-target-row .uf-adv input, dd.uf-target-row .uf-adv select', function () { advSummary($(this).closest('dd')); });
@@ -769,7 +776,7 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
       var id = +this.dataset.id, s = (status.targets || []).filter(function (x) { return x.id === id; })[0], el = $(this);
       var t = targets.filter(function (x) { return x.id === id; })[0] || {};
       var ok = s && s.versions ? s.versions.filter(function (v) { return v.status === 'ok'; }) : [];
-      el.find('.uf-t-summary').html(!s ? '<span style="color:var(--uf-warn)">not saved yet - don\'t forget to click Apply</span>'
+      el.find('.uf-t-summary').html(!s || t._edited ? NOT_SAVED
         : (t.ENABLED === 'no' ? '<span class="uf-muted">off</span> · ' : '') + esc(ok.length ? ok.length + ' backup' + (ok.length === 1 ? '' : 's') + ', newest ' + ago(ok[0].time) : 'no backup yet') +
           (!s.ok ? ' · <span style="color:var(--uf-bad)">last try failed</span>' : !s.available ? ' · <span style="color:var(--uf-warn)">' + esc(s.why) + '</span>' : '') +
           (s.missed ? ' · <span style="color:var(--uf-warn)">backup missed</span>' : ''));

@@ -70,6 +70,53 @@ function settings_text() {
     return $text;
 }
 
+// what a save changed, into Unflash's log: targets added, removed or changed at info level; every
+// setting at debug level (passwords and keys only as "set", never their values)
+function log_changes($was, $now, $post) {
+    $tid = fn($k) => preg_match('/^TARGET_(\d+)_/', $k, $m) ? (int)$m[1] : 0;
+    $label = function ($c, $id) {
+        $p = "TARGET_{$id}_"; $n = $c[$p . 'NAME'] ?? ''; $type = $c[$p . 'TYPE'] ?? 'local';
+        if ($n === '') {
+            $where = $type === 'local' ? '' : ($type === 'webdav' ? ($c[$p . 'URL'] ?? '') : ($type === 'custom' ? 'custom remote' : ($c[$p . 'HOST'] ?? '')));
+            $path = $c[$p . 'PATH'] ?? '';
+            $n = $where === '' ? $path : ($path === '' ? $where : "$where/$path");
+        }
+        return "target $id" . ($n === '' ? '' : " ($n)");
+    };
+    $ids = fn($c) => array_unique(array_filter(array_map($tid, array_keys($c))));
+    $idsWas = $ids($was); $idsNow = $ids($now);
+    $changed = []; $other = false; $details = [];
+    $keys = array_unique(array_merge(array_keys($was), array_keys($now)));
+    sort($keys);
+    foreach ($keys as $k) {
+        $a = $was[$k] ?? ''; $b = $now[$k] ?? '';
+        if ($a === $b || str_ends_with($k, '_B64')) continue;
+        $i = $tid($k);
+        if ($i && in_array($i, $idsWas) && in_array($i, $idsNow)) $changed[$i] = true;
+        if (!$i) $other = true;
+        $details[] = "$k: \"$a\" -> \"$b\"";
+    }
+    $names = ['PASS' => 'password', 'KEY' => 'key', 'CRYPT' => 'encryption password', 'CUSTOM' => 'rclone remote'];
+    foreach ($post as $k => $v)
+        if (preg_match('/^TARGET_(\d+)_(PASS|KEY|CRYPT|CUSTOM)_B64$/', $k, $m) && trim((string)$v) !== '') {
+            if (in_array((int)$m[1], $idsWas) && in_array((int)$m[1], $idsNow)) $changed[(int)$m[1]] = true;
+            $details[] = "TARGET_{$m[1]}: {$names[$m[2]]} set";
+        }
+    $lines = [];
+    foreach ($idsNow as $i) if (!in_array($i, $idsWas)) $lines[] = ['INFO', 'Settings: ' . $label($now, $i) . ' added'];
+    foreach ($idsWas as $i) if (!in_array($i, $idsNow)) $lines[] = ['INFO', 'Settings: ' . $label($was, $i) . ' removed; existing backups are kept'];
+    ksort($changed);
+    foreach (array_keys($changed) as $i) $lines[] = ['INFO', 'Settings: ' . $label($now, $i) . ' changed'];
+    if ($other) $lines[] = ['INFO', 'Settings: general settings changed'];
+    if (($now['LOG_LEVEL'] ?? '') === 'debug' || ($was['LOG_LEVEL'] ?? '') === 'debug')
+        foreach ($details as $d) $lines[] = ['DEBUG', "  $d"];
+    if (!$lines) return;
+    $time = trim((string)exec('date "+%Y-%m-%d %H:%M:%S"'));   // local time, as Unflash's own lines (PHP's may be UTC)
+    $text = '';
+    foreach ($lines as [$lv, $m]) $text .= "$time $lv $m\n";
+    @file_put_contents(UNFLASH_LOG, $text, FILE_APPEND | LOCK_EX);
+}
+
 header('Content-Type: application/json');
 $action = $_POST['action'] ?? '';
 $cfg    = settings();
@@ -81,7 +128,9 @@ case 'save':
     $pi = json_decode($out, true);
     if (!is_array($pi)) { echo json_encode(['ok' => false, 'message' => 'Settings not saved: ' . $out] + poll_result($cfg)); break; }
     $w = $pi['warnings'] ? ' (' . implode('; ', $pi['warnings']) . ')' : '';
+    $was = $cfg;
     $cfg = settings();
+    if ($ok) log_changes($was, $cfg, $_POST);
     echo json_encode(['ok' => $ok, 'message' => ($ok ? 'Settings saved.' : 'Settings not saved') . $w, 'cfg' => $cfg, 'secrets' => secrets()] + poll_result($cfg));
     break;
 
