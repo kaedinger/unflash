@@ -782,15 +782,16 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
           (s.missed ? ' · <span style="color:var(--uf-warn)">backup missed</span>' : ''));
       if (!s) { el.find('.uf-t-state').html(''); return; }
       var more = el.find('.uf-more').prop('open');
-      var h = s.result ? '<div style="color:var(' + (s.ok ? '--uf-ok' : '--uf-bad') + ')">' + esc(s.result) +
-              '</div>' : '';
+      // only what went wrong: a backup that worked is the newest row of the list
+      var h = s.result && !s.ok ? '<div style="color:var(--uf-bad)">' + esc(s.result) + '</div>' : '';
       if (s.missed) h = '<div style="color:var(--uf-warn)">' + esc(s.missed) + '</div>' + h;
-      if (s.last_verify) h += '<div class="uf-muted">Verified ' + esc(ago(s.last_verify)) + '</div>';
+      // fine: read back when made; verified with the target's last verify, if it came after
+      var fine = function (v) { return 'Read back when it was made; ' + (s.last_verify && s.last_verify >= v.time ? 'verified ' + when(s.last_verify) : 'not verified yet'); };
       var row = function (v) {
         var dl = v.status !== 'damaged' ? '<a href="' + EXEC + '?action=download&id=' + id + '&name=' + encodeURIComponent(v.name) + '" title="' + esc(v.name) + '">Download</a>' : '';
         return '<tr class="' + (v.status === 'damaged' ? 'uf-damaged' : '') + '"><td>' + esc(when(v.time).replace(/ \(.*/, '')) +
                (v.name === s.pinned ? ' <i class="fa fa-thumb-tack" title="last good before the damage"></i>' : '') +
-               '</td><td>' + esc(bytes(v.size)) + '</td><td>' + esc(v.status === 'ok' ? 'fine' : v.status) + '</td><td>' + dl + '</td></tr>';
+               '</td><td>' + esc(bytes(v.size)) + '</td><td>' + (v.status === 'ok' ? '<span style="color:var(--uf-ok)" title="' + esc(fine(v)) + '">fine</span>' : esc(v.status)) + '</td><td>' + dl + '</td></tr>';
       };
       var table = function (vs) { return '<table class="uf-versions"><colgroup><col><col class="uf-c-size"><col class="uf-c-st"><col class="uf-c-dl"></colgroup>' + vs.map(row).join('') + '</table>'; };
       if (s.versions.length) {

@@ -26,6 +26,7 @@
 - ui: a new target opens alone, highlighted until Apply, with Apply scrolled into view, a small Apply and Discard; "Add target" is hidden until then
 - ui: target settings reordered (Enabled, Name, Type; Schedule and Keep on two lines; Advanced folds out, with verify and the system files, summed up on its line), in groups, all within the settings column; "Delete target" button instead of the link: the target stays, marked, until Apply (with Undo); "Back up" is now "Schedule"; schedule dropdowns without arrows
 - ui: a saved target with unsaved changes says so on its top line
+- ui: no "Backed up and read back" and "Verified" lines: "fine" in the list is green, its hover says when it was verified; the line stays only when the last try failed
 - log: what a save changed (targets added, removed, changed; general settings); with debug, every setting (passwords only as "set")
 - ui: typo in the Targets help ("exncrypted")
 
