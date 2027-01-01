@@ -22,6 +22,9 @@
 >
 
 <CHANGES>
+### next
+- ui: typo in the Targets help ("exncrypted")
+
 ### 2026.12.31.65359
 - ui: support forum link at the bottom of the settings page; Donate link fixed (it led to Unwake's)
 
