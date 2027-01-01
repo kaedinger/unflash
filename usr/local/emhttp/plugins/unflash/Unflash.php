@@ -81,7 +81,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-hint { font-size: .9em; opacity: .7; margin-top: 4px; }
 .uf-grid { display: grid; grid-template-columns: 6.5em minmax(0, 1fr); row-gap: 5px; column-gap: 8px; align-items: center; margin: 6px 0 6px 1em; }
 .uf-grid input[type=text] { width: 100%; min-width: 0; box-sizing: border-box; }
-.uf-grid input[type=number] { width: 4em; min-width: 0; }
+.uf-grid input[type=number] { width: calc(3ch + 14px); min-width: 0; }   /* 3 digits */
 .uf-grid input[type=checkbox] { width: auto; margin: 0 .3em 0 0; vertical-align: middle; }
 .uf-grid select { min-width: 0; max-width: 100%; }
 .uf-grid .uf-top { align-self: start; padding-top: 3px; }
@@ -99,12 +99,17 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-versions td:last-child { text-align: right; }
 .uf-versions tr.uf-damaged td { color: var(--uf-bad); }
 /* target settings: groups with a gap between them; Advanced folds */
-.uf-grid .uf-gap-after { margin-bottom: 10px; }
-.uf-grid .uf-gap-before { margin-top: 10px; }
+.uf-grid .uf-gap-after { margin-bottom: 16px; }
+.uf-grid .uf-gap-before { margin-top: 16px; }
+.uf-grid .uf-bottom { grid-column: 1 / -1; display: flex; gap: 6px; }
 .uf-target .uf-adv > summary { cursor: pointer; user-select: none; opacity: .8; white-space: normal; }
 .uf-adv-body > div { margin-top: 5px; }
 .uf-adv-label { cursor: pointer; user-select: none; }
-#uf-targets-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#uf-add-btn { width: fit-content !important; min-width: 0 !important; padding-left: 1.5em; padding-right: 1.5em; }
+/* a target to be deleted: until Apply */
+.uf-target.uf-deleting { padding: 4px 8px; border-radius: 4px; background: color-mix(in srgb, var(--uf-bad) 12%, transparent); }
+.uf-deleting .uf-bottom { display: flex; gap: 6px; margin: 6px 0 2px; }
+dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
 /* a new target: highlighted until Apply */
 .uf-target.uf-new { padding: 4px 8px; border-radius: 4px;
   background: color-mix(in srgb, var(--uf-warn) 12%, transparent); }
@@ -169,14 +174,16 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 
   <dt class="uf-has-help" data-help="uf-targets-help" onclick="ufToggleHelp(this)">Backup targets</dt>
   <dd id="uf-targets-head">
-    <div id="uf-targets-line"><span class="uf-muted" id="uf-targets-summary"></span>
-      <button type="button" class="uf-small" id="uf-add-btn" onclick="ufAddTarget()" title="A new target; it is made with Apply">Add target</button></div>
+    <span class="uf-muted" id="uf-targets-summary"></span>
     <div class="uf-actions" id="uf-targets-actions">
       <button type="button" class="uf-small uf-job" data-job="backup all" onclick="ufBackupAll()">Back up to all</button>
       <button type="button" class="uf-small" onclick="ufGoRestore()">Restore</button>
     </div>
     <div class="uf-help" id="uf-targets-help">Where backups go: a share or pool on this server, or another computer over SMB, WebDAV (Nextcloud, ownCloud, ...) or SFTP; experienced users can paste their own <code>rclone</code> remote. Backups to another computer are encrypted by default: the password is shown once when the target is made, and without it they can't be restored. <em>Download</em> on this page gives them decrypted. A backup is made only after a full check without damage, while the check reads the stick, so it holds exactly what was checked; it is read back from the target before it is deemed valid. Each is a zip the Unraid USB Creator writes onto a new stick (<em>Restore Backup</em>, <em>Local Zip</em>). Backups hold the license key and settings: if not encrypted, keep them on a share only trusted users can read. <br><strong>Keep</strong>: the newest backups kept, plus the newest of each month for this many months. While the stick has damage, nothing is deleted. <strong>Also after changes</strong>: a backup as well when the hourly quick check finds that files changed since the newest backup (a new plugin, changed settings), 10 minutes after the last change. A file only rewritten with the same content is no change. <strong>Verify</strong> (under <em>Advanced</em>): every stored backup read again and checked. Over the network, that read-back and each verify download the backups again: that is the traffic.</div>
   </dd>
+
+  <dt id="uf-targets-end" class="uf-add-row">&nbsp;</dt>
+  <dd class="uf-add-row"><button type="button" id="uf-add-btn" onclick="ufAddTarget()">Add target</button></dd>
 
   <dt id="uf-restore-dt" class="uf-has-help" onclick="ufToggleHelp(this)">Restore</dt>
   <dd>
@@ -641,7 +648,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     el.find('.uf-f').each(function () { var ts = this.dataset.types; $(this).toggle(!ts || ts.split(' ').indexOf(type) >= 0); });
   }
   function cryptHtml(t) {
-    if (has(t.id, 'CRYPT')) return '<span class="uf-muted"><i class="fa fa-lock"></i> encrypted; the password was shown when the target was made</span>';
+    if (has(t.id, 'CRYPT')) return '<span class="uf-muted"><i class="fa fa-lock"></i> encrypted</span>';
     var on = t.ENCRYPT !== 'no';
     var h = '<label><input type="checkbox" class="uf-t-encrypt"' + (on ? ' checked' : '') + '> encrypt the backups</label>';
     if (on && t._pw) h += '<div class="uf-pwbox"><div>Encryption password: <code class="uf-pw">' + esc(t._pw) + '</code> ' +
@@ -653,6 +660,10 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   function renderTargets() {
     $('.uf-target-row').remove();
     var html = targets.map(function (t) {
+      if (t._del) return '<dt class="uf-target-row uf-row-name uf-deleting"><code title="' + esc(tlabel(t)) + '">' + esc(tlabel(t)) + '</code></dt>' +
+        '<dd class="uf-target-row uf-del-row" data-id="' + t.id + '"><div class="uf-target uf-deleting">' +
+        '<div style="color:var(--uf-bad)">deleted with Apply - its backups stay where they are</div><div class="uf-bottom">' +
+        '<button type="button" class="uf-small" onclick="ufSave()" title="The same as Apply below">Apply</button><button type="button" class="uf-small uf-undo">Undo</button></div></div></dd>';
       var type = t.TYPE || 'local', saved = isSaved(t);
       var path = type === 'local' ? t.PATH || '' : '', place = placeOf(path), sub = place ? path.slice(place.length).replace(/^\//, '') : path;
       var opts = places.map(function (p) { return '<option' + (p === place ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('');
@@ -665,7 +676,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
         '<dd class="uf-target-row' + (saved ? '' : ' uf-new') + '" data-id="' + t.id + '"><details class="uf-target' + (saved ? '' : ' uf-new') + '"' + (openTargets[t.id] || !saved ? ' open' : '') + '>' +
         '<summary><span class="uf-t-summary"></span></summary><div class="uf-t-state"></div>' +
         '<details class="uf-t-settings"' + (setOpen[t.id] || !saved ? ' open' : '') + '><summary>Settings</summary><div class="uf-grid">' +
-        frow('', '', '<label><input type="checkbox" class="uf-t-on"' + (t.ENABLED !== 'no' ? ' checked' : '') + '> enabled</label>') +
+        frow('', 'Enabled', '<input type="checkbox" class="uf-t-on"' + (t.ENABLED !== 'no' ? ' checked' : '') + '>') +
         frow('', 'Name', '<input type="text" class="uf-t-name" value="' + esc(t.NAME || '') + '" placeholder="optional" spellcheck="false">') +
         frow('', 'Type', tsel, 'uf-gap-after') +
         frow('local', 'Folder', '<span class="uf-folder"><select class="uf-t-place">' + opts + '</select>/<input type="text" class="uf-t-sub" value="' + esc(sub) + '" placeholder="subfolder" spellcheck="false"></span>') +
@@ -685,15 +696,16 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
         frow(net, '', '<button type="button" class="uf-small uf-test">Test connection</button> <span class="uf-t-testmsg"></span>') +
         frow('', 'Schedule', '<span class="uf-sched uf-t-backup"></span>', 'uf-gap-before') +
         frow('', '', '<label><input type="checkbox" class="uf-t-after"' + (t.AFTER_CHANGE === 'yes' ? ' checked' : '') + '> also after changes</label>') +
-        frow('', 'Keep', '<input type="number" min="1" max="365" class="uf-t-keep" value="' + esc(t.KEEP || DEF.TARGET_KEEP) + '"> newest, and of the last <input type="number" min="0" max="120" class="uf-t-monthly" value="' + esc(t.MONTHLY || DEF.TARGET_MONTHLY) + '"> months one each') +
+        frow('', 'Keep', '<input type="number" min="1" max="365" class="uf-t-keep" value="' + esc(t.KEEP || DEF.TARGET_KEEP) + '"> newest') +
+        frow('', '', '<input type="number" min="0" max="120" class="uf-t-monthly" value="' + esc(t.MONTHLY || DEF.TARGET_MONTHLY) + '"> months, the newest of each') +
         frow('', '<span class="uf-adv-label">Advanced</span>', '<details class="uf-adv"' + (advOpen[t.id] ? ' open' : '') + '><summary class="uf-adv-sum"></summary><div class="uf-adv-body">' +
           '<div>Verify <span class="uf-sched uf-t-verify"></span></div><div>' + '<label title="The zip then lacks bzimage, bzroot, bzmodules, ... (about 1.3 GB). Restoring needs the official Unraid zip of the same version as well; the backup notes which."><input type="checkbox" class="uf-t-skipbz"' + (t.SKIP_BZ === 'yes' ? ' checked' : '') + '> leave out the system files (bz*)</label>' + '</div></div></details>', 'uf-gap-before uf-top') +
-        frow('', '', saved ? '<button type="button" class="uf-small uf-delete" title="Its backups stay where they are. Takes effect with Apply.">Delete target</button>'
-                           : '<button type="button" class="uf-small uf-cancel">Cancel</button>', 'uf-gap-before') +
+        '<div class="uf-f uf-bottom uf-gap-before">' + (saved ? '<button type="button" class="uf-small uf-delete" title="Its backups stay where they are">Delete target</button>'
+          : '<button type="button" class="uf-small" onclick="ufSave()" title="The same as Apply below">Apply</button><button type="button" class="uf-small uf-cancel">Discard</button>') + '</div>' +
         '</div></details></details></dd>';
     }).join('');
-    $(html).insertBefore('#uf-restore-dt');
-    $('dd.uf-target-row').each(function () {
+    $(html).insertBefore('#uf-targets-end');
+    $('dd.uf-target-row').not('.uf-del-row').each(function () {
       var t = targets.filter(function (x) { return x.id === +this.dataset.id; }, this)[0];
       schedInit($(this).find('.uf-t-backup'), t.BACKUP || DEF.TARGET_BACKUP, false);
       schedInit($(this).find('.uf-t-verify'), t.VERIFY || DEF.TARGET_VERIFY, false);
@@ -701,6 +713,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     });
     showIgnore();
     $('#uf-targets-summary').text(targets.length ? targets.length + ' target' + (targets.length === 1 ? '' : 's') : 'none yet: no backups are made');
+    $('.uf-add-row').toggle(targets.every(isSaved));   // back once the new one is applied or discarded
     $('#uf-targets-actions').toggle(targets.length > 0);
     renderTargetStatus();
   }
@@ -752,7 +765,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
     }, 'json').fail(function (x) { setIdle(btn); msg.css('color', 'var(--uf-bad)').text('Error: ' + x.statusText); });
   });
   function renderTargetStatus() {
-    $('dd.uf-target-row').each(function () {
+    $('dd.uf-target-row').not('.uf-del-row').each(function () {
       var id = +this.dataset.id, s = (status.targets || []).filter(function (x) { return x.id === id; })[0], el = $(this);
       var t = targets.filter(function (x) { return x.id === id; })[0] || {};
       var ok = s && s.versions ? s.versions.filter(function (v) { return v.status === 'ok'; }) : [];
@@ -803,21 +816,26 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   $('#uf_CHANGE_IGNORE').on('input', changed);
   // the ignore list only matters with backups after changes
   function showIgnore() { $('.uf-ignore-row').toggle($('.uf-t-after:checked').length > 0); }
+  // Apply as it was, apart from new and deleted targets: so Discard and Undo leave it as before
+  function applyState() { applyBtn.disabled = !dirty && targets.every(function (t) { return isSaved(t) && !t._del; }); }
+  // deleted only with Apply: until then the row says so, with Undo
   $(document).on('click', 'dd.uf-target-row .uf-delete', function () {
-    var id = +$(this).closest('dd').data('id');
     fromRows();
-    targets = targets.filter(function (t) { return t.id !== id; });
-    renderTargets(); changed();
+    target(+$(this).closest('dd').data('id'))._del = true;
+    renderTargets(); applyState();
+  });
+  $(document).on('click', 'dd.uf-target-row .uf-undo', function () {
+    target(+$(this).closest('dd').data('id'))._del = false;
+    renderTargets(); applyState();
   });
   $(document).on('click', 'dd.uf-target-row .uf-cancel', function () {
     var id = +$(this).closest('dd').data('id');
     fromRows();
     targets = targets.filter(function (t) { return t.id !== id; });
-    renderTargets();
-    applyBtn.disabled = !dirty && targets.every(isSaved);
+    renderTargets(); applyState();
   });
   function fromRows() {
-    $('dd.uf-target-row').each(function () {
+    $('dd.uf-target-row').not('.uf-del-row').each(function () {
       var id = +this.dataset.id, e = $(this), t = target(id);
       var val = function (c) { return (e.find(c).val() || '').trim(); };
       t.TYPE = e.find('.uf-t-type').val();
@@ -845,15 +863,16 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
   // everything to save (or test), or null with a message
   function collect(test) {
     fromRows();
-    var bad = targets.filter(function (t) { return t.TYPE === 'local' && !t.PATH; });
-    if (bad.length) { showMsg('Choose a share or pool for every target (or remove the empty one).', false); return null; }
-    var nocopy = targets.filter(function (t) { return t._pw && t.ENCRYPT === 'yes' && !t._copied; });
+    var kept = targets.filter(function (t) { return !t._del; });   // a deleted one: left out, so the save removes it
+    var bad = kept.filter(function (t) { return t.TYPE === 'local' && !t.PATH; });
+    if (bad.length) { showMsg('Choose a share or pool for every target (or discard the empty one).', false); return null; }
+    var nocopy = kept.filter(function (t) { return t._pw && t.ENCRYPT === 'yes' && !t._copied; });
     if (nocopy.length && !test) { showMsg('Copy the encryption password first (and keep it somewhere safe).', false); return null; }
     var data = { NOTIFY_WARNINGS: $('#uf_NOTIFY_WARNINGS').prop('checked') ? 'yes' : 'no',
                  NOTIFY_BACKUPS: $('#uf_NOTIFY_BACKUPS').prop('checked') ? 'yes' : 'no', LOG_LEVEL: $('#uf_LOG_LEVEL').val(),
                  CHANGE_IGNORE: $('#uf_CHANGE_IGNORE').val().trim().replace(/\s+/g, ' ') };
     $('.uf-sched[data-key]').each(function () { data[this.dataset.key] = schedVal(this); });
-    targets.forEach(function (t) {
+    kept.forEach(function (t) {
       var p = 'TARGET_' + t.id + '_';   // a target keeps its number: its backups and state are filed under it
       ['TYPE', 'NAME', 'PATH', 'ENABLED', 'BACKUP', 'VERIFY', 'KEEP', 'MONTHLY', 'SKIP_BZ', 'AFTER_CHANGE'].forEach(function (f) { data[p + f] = t[f] || ''; });
       if (t.TYPE !== 'local') {
@@ -884,6 +903,7 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 
   // ---- actions ----
   window.ufSave = function () {
+    if (applyBtn.disabled) return;   // nothing to apply, or applying: the small Apply buttons too
     var data = collect();
     if (!data) return;
     data.action = 'save';
