@@ -2,7 +2,7 @@
 <!DOCTYPE PLUGIN [
   <!ENTITY name       "unflash">
   <!ENTITY author     "kaedinger">
-  <!ENTITY version   "2026.12.31.65359">
+  <!ENTITY version   "2027.01.01.50932">
   <!ENTITY launch     "Utilities/Unflash">
   <!ENTITY releaseURL "https://github.com/kaedinger/unflash/releases/latest/download">
   <!ENTITY pluginURL  "&releaseURL;/unflash.plg">
@@ -22,7 +22,7 @@
 >
 
 <CHANGES>
-### next
+### 2027.01.01.50932
 - ui: UI refinement: backup targets decluttered (settings in groups within the settings column; Advanced folds out, with verify and the system files; Keep on two lines; "Back up" is now "Schedule"; schedule dropdowns without arrows); new and deleted targets stay marked until Apply, with a small Apply, Discard and Undo; unsaved changes shown on a target's top line; the backup list shows when each backup was verified, instead of the result lines; Restore says "complete backup"
 - log: what a save changed (targets added, removed, changed; general settings); with debug, every setting (passwords only as "set")
 - fix: a failed verify is kept apart from the backups: it no longer hides a missed backup or pauses backups after changes for 6 hours, and the next verify that gets through clears it (until now it stayed until the next backup)
