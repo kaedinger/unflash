@@ -778,12 +778,13 @@ dt.uf-deleting code { text-decoration: line-through; opacity: .7; }
       var ok = s && s.versions ? s.versions.filter(function (v) { return v.status === 'ok'; }) : [];
       el.find('.uf-t-summary').html(!s || t._edited ? NOT_SAVED
         : (t.ENABLED === 'no' ? '<span class="uf-muted">off</span> · ' : '') + esc(ok.length ? ok.length + ' backup' + (ok.length === 1 ? '' : 's') + ', newest ' + ago(ok[0].time) : 'no backup yet') +
-          (!s.ok ? ' · <span style="color:var(--uf-bad)">last try failed</span>' : !s.available ? ' · <span style="color:var(--uf-warn)">' + esc(s.why) + '</span>' : '') +
+          (!s.ok ? ' · <span style="color:var(--uf-bad)">last try failed</span>' : s.verify_ok === false ? ' · <span style="color:var(--uf-bad)">last verify failed</span>' : !s.available ? ' · <span style="color:var(--uf-warn)">' + esc(s.why) + '</span>' : '') +
           (s.missed ? ' · <span style="color:var(--uf-warn)">backup missed</span>' : ''));
       if (!s) { el.find('.uf-t-state').html(''); return; }
       var more = el.find('.uf-more').prop('open');
       // only what went wrong: a backup that worked is the newest row of the list
-      var h = s.result && !s.ok ? '<div style="color:var(--uf-bad)">' + esc(s.result) + '</div>' : '';
+      var h = (s.result && !s.ok ? '<div style="color:var(--uf-bad)">' + esc(s.result) + '</div>' : '') +
+              (s.verify_ok === false && s.verify_result ? '<div style="color:var(--uf-bad)">' + esc(s.verify_result) + '</div>' : '');
       if (s.missed) h = '<div style="color:var(--uf-warn)">' + esc(s.missed) + '</div>' + h;
       // fine: read back when made; verified with the target's last verify, if it came after
       var fine = function (v) { return 'Read back when it was made; ' + (s.last_verify && s.last_verify >= v.time ? 'verified ' + when(s.last_verify) : 'not verified yet'); };

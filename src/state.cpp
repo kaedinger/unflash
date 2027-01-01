@@ -52,7 +52,7 @@ bool save_state(const State& st, std::string& err) {
     for (auto& [id, n] : st.pinned) b += row({"pinned", std::to_string(id), n});
     for (auto& [id, t] : st.targets)
         b += row({"target", std::to_string(id), std::to_string(t.last_try), std::to_string(t.last_ok), std::to_string(t.last_verify),
-                  t.ok ? "1" : "0", t.last_result, t.content});
+                  t.ok ? "1" : "0", t.last_result, t.content, t.verify_ok ? "1" : "0", t.verify_result});
     for (auto& [id, t] : st.targets)
         for (auto& v : t.versions)
             b += row({"version", std::to_string(id), v.name, std::to_string(v.time), std::to_string(v.size), std::to_string((int)v.status),
@@ -87,6 +87,9 @@ bool load_state(State& st, std::string& note) {
         else if (f[0] == "target") {
             TargetState t;
             t.last_try = n(2); t.last_ok = n(3); t.last_verify = n(4); t.ok = s(5) == "1"; t.last_result = s(6); t.content = s(7);
+            t.verify_ok = s(8) != "0"; t.verify_result = s(9);
+            // older versions kept a failed verify as the backup's result
+            if (!t.ok && starts_with(t.last_result, "Not verified")) { t.verify_ok = false; t.verify_result = t.last_result; t.ok = true; t.last_result.clear(); }
             t.versions = st.targets[(int)n(1)].versions;
             st.targets[(int)n(1)] = t;
         } else if (f[0] == "version") {

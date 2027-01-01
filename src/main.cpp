@@ -161,6 +161,7 @@ std::string status_json() {
              ",\"why\":" + json_str(why) + ",\"backup\":" + json_str(t.backup.text()) + ",\"verify\":" + json_str(t.verify.text()) +
              ",\"last_try\":" + std::to_string(ts.last_try) + ",\"last_ok\":" + std::to_string(ts.last_ok) +
              ",\"last_verify\":" + std::to_string(ts.last_verify) + ",\"ok\":" + (ts.ok ? "true" : "false") + ",\"result\":" + json_str(ts.last_result) +
+             ",\"verify_ok\":" + (ts.verify_ok ? "true" : "false") + ",\"verify_result\":" + json_str(ts.verify_result) +
              ",\"missed\":" + json_str(t.enabled ? missed_backup(t, st, now_s()) : "") +
              ",\"pinned\":" + json_str(st.pinned.count(t.id) ? st.pinned[t.id] : "") + ",\"versions\":[";
         for (size_t i = 0; i < ts.versions.size(); i++) {

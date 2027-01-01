@@ -174,8 +174,10 @@ struct Version {
 };
 struct TargetState {
     int64_t last_try = 0, last_ok = 0, last_verify = 0;
-    std::string last_result;   // "" = fine
+    std::string last_result;   // of the last backup; "" = fine
     bool ok = true;
+    bool verify_ok = true;     // verify apart: it's no backup try (missed backups, the pause after a failure)
+    std::string verify_result;
     std::string content;             // the stick's content print at its last backup
     std::vector<Version> versions;   // as last listed: the page never lists a target itself (no disk spun up)
 };

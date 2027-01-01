@@ -263,12 +263,21 @@ static bool deep_check(Place& pl, const Version& v, std::string& err) {
     return true;
 }
 
+// a verify that couldn't run through: apart from the backup's result
+static void not_verified(const Target& t, Place& pl, State& st, const std::string& text) {
+    auto& ts = st.targets[t.id];
+    ts.verify_ok = false;
+    ts.verify_result = text;
+    log_error(tname(t, pl) + ": " + text);
+    if (g_cfg.notify_warnings) notify(WARNING, "verify on " + tname(t, pl) + " failed", text);
+}
+
 bool run_verify(const Target& t, State& st) {
     std::string why, err;
     auto pl = place_of(t);
-    if (!pl->available(why)) { result(t, *pl, st, false, "Not verified: " + why); save_state(st, err); return false; }
+    if (!pl->available(why)) { not_verified(t, *pl, st, "Not verified: " + why); save_state(st, err); return false; }
     auto vs = list_versions(*pl, &err);
-    if (!err.empty()) { result(t, *pl, st, false, "Not verified: " + err); save_state(st, err); return false; }
+    if (!err.empty()) { not_verified(t, *pl, st, "Not verified: " + err); save_state(st, err); return false; }
     int ok = 0, bad = 0;
     uint64_t total = 0, done = 0;
     for (auto& v : vs) if (v.status != Version::DAMAGED) total += v.size;
@@ -288,7 +297,7 @@ bool run_verify(const Target& t, State& st) {
                 log_info(v.name + ": its checksum file was wrong or missing; the backup itself is fine (rewritten)");
             } else if (!read_ok && !pl->local()) {
                 // can't download it: the connection, not the backup; it's tried again next time
-                result(t, *pl, st, false, "Not verified: " + v.name + ": " + e2);
+                not_verified(t, *pl, st, "Not verified: " + v.name + ": " + e2);
                 remember(t, *pl, st);
                 save_state(st, err);
                 return false;
@@ -302,8 +311,8 @@ bool run_verify(const Target& t, State& st) {
     }
     auto& ts = st.targets[t.id];
     ts.last_verify = now_s();
-    // it got through: an earlier verify that couldn't (target gone, connection) is over; a failed backup stays
-    if (!ts.ok && starts_with(ts.last_result, "Not verified")) { ts.ok = true; ts.last_result.clear(); }
+    ts.verify_ok = true;   // it got through: an earlier one that couldn't (target gone, connection) is over
+    ts.verify_result.clear();
     log_info("Verified " + pl->where() + ": " + std::to_string(ok) + " fine" + (bad ? ", " + std::to_string(bad) + " damaged" : ""));
     remember(t, *pl, st);
     if (!save_state(st, err)) log_error("Can't save the state: " + err);

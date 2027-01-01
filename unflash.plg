@@ -28,7 +28,7 @@
 - ui: a saved target with unsaved changes says so on its top line
 - ui: no "Backed up and read back" and "Verified" lines: "fine" in the list is green, its hover says when it was verified; the line stays only when the last try failed
 - log: what a save changed (targets added, removed, changed; general settings); with debug, every setting (passwords only as "set")
-- fix: a verify that gets through clears an earlier "Not verified" (target gone, no connection); until now it stayed until the next backup
+- fix: a failed verify is kept apart from the backups: it no longer hides a missed backup or pauses backups after changes for 6 hours, and the next verify that gets through clears it (until now it stayed until the next backup)
 - ui: typo in the Targets help ("exncrypted")
 
 ### 2026.12.31.65359

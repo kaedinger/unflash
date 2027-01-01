@@ -206,9 +206,10 @@ check "status: listed as damaged" 'st targets.0.versions | grep -q damaged'
 W=$(ls "$TGT"/Tower/*.zip | head -1); echo 0000 > "$W.sha256"
 check "verify: a wrong checksum file over a good backup is rewritten" '"$U" verify --target 1 2>/dev/null; [ "$(cut -c1-64 "$W.sha256")" = "$(sha256sum "$W" | cut -c1-64)" ]'
 printf '/dev/sdz1 %s vfat rw,noatime 0 0\n' "$B" > "$T/mounts"
-check "verify: target not there: not verified" '! "$U" verify --target 1 2>/dev/null; st targets.0.result | grep -q "^Not verified"'
+lt=$(st targets.0.last_try)
+check "verify: target not there: not verified, apart from the backup" '! "$U" verify --target 1 2>/dev/null; st targets.0.verify_result | grep -q "^Not verified" && [ "$(st targets.0.verify_ok)" = False ] && [ "$(st targets.0.ok)" = True ] && [ "$(st targets.0.last_try)" = "$lt" ]'
 mounts
-check "verify: the next one that gets through clears it" '"$U" verify --target 1 2>/dev/null; [ "$(st targets.0.ok)" = True ] && [ -z "$(st targets.0.result)" ]'
+check "verify: the next one that gets through clears it" '"$U" verify --target 1 2>/dev/null; [ "$(st targets.0.verify_ok)" = True ] && [ -z "$(st targets.0.verify_result)" ]'
 
 # ---- the page's "Back up to all" -----------------------------------------------------------------------------
 sleep 1; v0=$(st targets.0.versions.0.name)
@@ -384,8 +385,8 @@ if [ -n "$RCLONE" ] && [ -x "$RCLONE" ]; then
         '{ cat "$T/c.cfg"; echo "$SECRETS"; } | UNFLASH_RCLONE=$T/notrclone "$U" test-target --target 2 | grep "can.t start rclone" | grep -vq "No permission"'
     check "no rclone files left in RAM" '! ls "$T/run" "$T/exec" 2>/dev/null | grep -q "^rclone\|^known_hosts"'
     kill $S1 $S2 2>/dev/null; wait $S1 $S2 2>/dev/null
-    check "webdav: server gone: not verified, nothing marked" '! "$U" verify --target 2 2>/dev/null; st targets.1.result | grep -q "Not verified: Server not reachable"; [ $(ls "$DAV"/backups/Tower/*.damaged | wc -l) = 1 ]'
-    check "a failed target doesn't make the stick's health a warning" 'st targets.1.ok | grep -q False && [ "$(st health)" = ok ]' || st health
+    check "webdav: server gone: not verified, nothing marked" '! "$U" verify --target 2 2>/dev/null; st targets.1.verify_result | grep -q "Not verified: Server not reachable"; [ $(ls "$DAV"/backups/Tower/*.damaged | wc -l) = 1 ]'
+    check "a failed target doesn't make the stick's health a warning" 'st targets.1.verify_ok | grep -q False && [ "$(st health)" = ok ]' || st health
     mounts
 else
     echo "skip network targets (no rclone: set UNFLASH_TEST_RCLONE)"
