@@ -24,7 +24,7 @@
 <CHANGES>
 ### next
 - ui: "Add target" is a small button on the targets line; a new target opens alone, highlighted until Apply, with Apply scrolled into view and a Cancel button
-- ui: target settings reordered (enabled, name, type; schedule and keep; Advanced folds out, with verify and the system files, summed up on its line), in groups; fields as wide as the others on the page, nothing sticks out; "Delete target" button instead of the link; "Back up" is now "Schedule"
+- ui: target settings reordered (enabled, name, type; schedule and keep; Advanced folds out, with verify and the system files, summed up on its line), in groups; fields as wide as the others on the page, nothing sticks out; "Delete target" button instead of the link; "Back up" is now "Schedule"; schedule dropdowns without arrows
 - ui: typo in the Targets help ("exncrypted")
 
 ### 2026.12.31.65359
