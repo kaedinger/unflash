@@ -65,6 +65,8 @@ dt.uf-row-name { text-align: right; font-weight: normal; overflow: hidden; text-
 .uf-sched { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .uf-sched select { min-width: 0; width: auto; }
 .uf-s-time, .uf-s-mday { white-space: nowrap; }
+/* no arrow (Unraid draws one on every select): the schedules read as a sentence */
+.uf-sched select { background-image: none; padding-right: .5rem; }
 
 /* Targets: a fold per target */
 /* the settings: labels, then fields as wide as the other fields on the page (nothing sticks out); the status above them as wide as those */
